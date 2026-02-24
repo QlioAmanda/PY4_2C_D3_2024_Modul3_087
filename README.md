@@ -1,42 +1,48 @@
-# LogBook App: Task 1, 2 & 3 🚀
+# 📘 LogBook App (Flutter Modul 3)
 
-Aplikasi LogBook pencatat aktivitas yang dikembangkan menggunakan Flutter. Proyek ini mendemonstrasikan pemahaman mendalam terkait State Management, Arsitektur Modular (Clean Code), dan Data Persistence.
+Aplikasi pencatat aktivitas harian (Daily Logger) berbasis Flutter yang menerapkan konsep **Clean Architecture**, **Reactive Programming**, dan **Local Persistence**.
 
-**Dikembangkan oleh:**
-* **Nama:** Qlio Amanda Febriany
-* **NIM:** 241511087
-* **Kelas:** 2C
-
----
-
-## 🌟 Fitur Utama (Features)
-
-### Task 1 & 2: Autentikasi & Keamanan (The Gatekeeper)
-* **Multiple Users Database:** Mendukung login lebih dari satu akun menggunakan `Map<String, String>` (contoh: `admin`, `qlio`, `dosen`).
-* **Validation Logic:** Mencegah input kosong dan membatasi *password* minimal 3 karakter serta maksimal 8 karakter.
-* **Smart Lock Timer (UX Twist):** Jika salah memasukkan *password* 3 kali berturut-turut, tombol login akan terkunci selama 10 detik. Logika ini diimplementasikan secara *Clean* menggunakan `ValueNotifier` di Controller, menjaga View tetap bersih dari logika bisnis.
-* **Show/Hide Password:** Visibilitas kata sandi yang responsif.
-
-### Task 3: Persistent History Logger (Data Persistence)
-* **Data Permanen:** Menggunakan `SharedPreferences` untuk menyimpan angka hitungan terakhir dan riwayat aktivitas. Data tidak akan hilang meskipun dilakukan *Hot Restart* atau aplikasi ditutup.
-* **Dynamic Keys (Isolasi Database):** Setiap user memiliki kunci penyimpanan yang unik (`counter_$username`). Jika `admin` dan `qlio` login di perangkat yang sama, data mereka tidak akan saling tertimpa.
-* **Limitasi Cerdas:** Angka memiliki batas maksimal hingga 300 dan tidak bisa di bawah 0 (Anti-Minus), dilengkapi dengan notifikasi `SnackBar`.
+**Nama:** Qlio  
+**NIM:** [MASUKKAN NIM KAMU]  
+**Kelas:** D3-2C  
 
 ---
 
-## 📁 Struktur Folder (Modular Architecture)
-Proyek ini mengadopsi prinsip **Single Responsibility Principle (SRP)**. Semua logika bisnis diisolasi di Controller, sedangkan View murni untuk antarmuka.
+## ✨ Fitur Utama (Features)
+
+1.  **CRUD Operations:**
+    * **Create:** Menambah catatan baru via Dialog.
+    * **Read:** Menampilkan daftar catatan dengan `ListView.builder`.
+    * **Update:** Mengedit judul & deskripsi catatan.
+    * **Delete:** Menghapus catatan dengan konfirmasi dialog.
+
+2.  **Reactive UI (Task 3):**
+    * Menggunakan `ValueListenableBuilder` untuk update UI secara instan dan otomatis tanpa `setState()` manual yang berlebihan.
+
+3.  **Local Persistence (Task 4 - HOTS):**
+    * Data tersimpan permanen di memori perangkat menggunakan `SharedPreferences`.
+    * Data tidak hilang meskipun aplikasi di-restart atau ditutup (pada Android/iOS).
+
+4.  **UX Enhancements:**
+    * Konfirmasi dialog saat Hapus & Logout.
+    * SnackBar feedback saat data berhasil disimpan/dihapus.
+    * Tampilan "Empty State" saat tidak ada catatan.
+
+---
+
+## 📂 Struktur Folder (Modular)
+
+Proyek ini menggunakan struktur folder berbasis fitur (*Feature-first*):
 
 ```text
 lib/
 ├── features/
-│   ├── auth/
-│   │   ├── login_controller.dart   # Logika Auth & Timer (ValueNotifier)
-│   │   └── login_view.dart         # UI Login & Form Validation
-│   ├── logbook/
-│   │   ├── counter_controller.dart # Logika Hitungan & SharedPreferences
-│   │   ├── counter_view.dart       # UI Utama & Dialog Konfirmasi
-│   │   └── counter_widgets.dart    # Komponen Desain Modular (Presentational)
-│   └── onboarding/
-│       └── onboarding_view.dart    # Welcome Screen
-└── main.dart
+│   └── logbook/
+│       ├── models/
+│       │   └── log_model.dart       # Data Model (Task 1)
+│       ├── widgets/
+│       │   └── log_item_widget.dart # Widget Item Terpisah (Clean Code)
+│       ├── log_controller.dart      # Logic & State Management
+│       └── log_view.dart            # UI Utama & Dialog Logic
+├── main.dart
+└── pubspec.yaml

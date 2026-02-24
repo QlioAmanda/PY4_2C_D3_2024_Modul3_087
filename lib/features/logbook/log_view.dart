@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'log_controller.dart';
 import 'models/log_model.dart';
-import '../../auth/login_view.dart'; // Untuk logout
+import '../../auth/login_view.dart';
+import 'widgets/log_item_widget.dart'; // File ke-2 kita
 
 class LogView extends StatefulWidget {
   final String username;
@@ -14,11 +15,11 @@ class LogView extends StatefulWidget {
 class _LogViewState extends State<LogView> {
   late LogController _controller;
   
-  // Controller untuk Text Input di Dialog
+  // Controller Text tetap di sini karena Dialog ada di file ini
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
 
-  // Warna Vintage (Sesuai tema kamu sebelumnya)
+  // Warna Vintage
   final Color _bgCream = const Color(0xFFFDF5E6);
   final Color _darkCard = const Color(0xFF3E2723);
   final Color _accentGold = const Color(0xFFD4AF37);
@@ -33,17 +34,12 @@ class _LogViewState extends State<LogView> {
   void dispose() {
     _titleController.dispose();
     _descController.dispose();
-    // _controller tidak perlu didispose manual karena dia bukan Widget,
-    // tapi kalau mau bersih-bersih memory bisa ditambahkan method dispose di controller.
     super.dispose();
   }
 
-  // --- FUNGSI DIALOG (Task 2) ---
-
+  // --- 1. DIALOG INPUT (TAMBAH/EDIT) ---
   void _showLogDialog({LogModel? log, int? index}) {
-    // Jika log ada isinya, berarti mode EDIT. Jika null, mode TAMBAH.
     bool isEdit = log != null;
-    
     if (isEdit) {
       _titleController.text = log.title;
       _descController.text = log.description;
@@ -86,8 +82,10 @@ class _LogViewState extends State<LogView> {
               if (_titleController.text.isNotEmpty && _descController.text.isNotEmpty) {
                 if (isEdit) {
                   _controller.updateLog(index!, _titleController.text, _descController.text);
+                  _showSnackBar("Berhasil memperbarui data!");
                 } else {
                   _controller.addLog(_titleController.text, _descController.text);
+                  _showSnackBar("Catatan baru disimpan!");
                 }
                 Navigator.pop(context);
               }
@@ -99,8 +97,71 @@ class _LogViewState extends State<LogView> {
     );
   }
 
-  // --- TAMPILAN UTAMA (Task 3: Reactive UI) ---
+  // --- 2. DIALOG KONFIRMASI HAPUS ---
+  void _showDeleteConfirmation(int index) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _bgCream,
+        title: Text(
+          "Hapus Catatan?",
+          style: TextStyle(color: _darkCard, fontFamily: 'serif', fontWeight: FontWeight.bold),
+        ),
+        content: const Text("Data yang dihapus tidak dapat dikembalikan.", style: TextStyle(fontFamily: 'serif')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Batal"),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            onPressed: () {
+              _controller.deleteLog(index);
+              Navigator.pop(context);
+              _showSnackBar("Catatan berhasil dihapus");
+            },
+            child: const Text("Hapus"),
+          ),
+        ],
+      ),
+    );
+  }
 
+  // --- 3. DIALOG KONFIRMASI LOGOUT ---
+  void _showLogoutConfirmation() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _bgCream,
+        title: Text(
+          "Konfirmasi Logout",
+          style: TextStyle(color: _darkCard, fontFamily: 'serif', fontWeight: FontWeight.bold),
+        ),
+        content: const Text("Apakah Anda yakin ingin keluar aplikasi?", style: TextStyle(fontFamily: 'serif')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Batal"),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _darkCard, foregroundColor: _accentGold),
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginView()));
+            },
+            child: const Text("Ya, Keluar"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- FUNGSI BANTUAN ---
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // --- TAMPILAN UTAMA ---
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -114,9 +175,7 @@ class _LogViewState extends State<LogView> {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.brown),
-            onPressed: () {
-               Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginView()));
-            },
+            onPressed: _showLogoutConfirmation,
           ),
         ],
       ),
@@ -125,8 +184,6 @@ class _LogViewState extends State<LogView> {
         child: Icon(Icons.add, color: _accentGold),
         onPressed: () => _showLogDialog(),
       ),
-      // Di sini letak REAKTIVITAS-nya.
-      // Kita memantau logsNotifier dari Controller.
       body: ValueListenableBuilder<List<LogModel>>(
         valueListenable: _controller.logsNotifier,
         builder: (context, logs, child) {
@@ -142,45 +199,11 @@ class _LogViewState extends State<LogView> {
             padding: const EdgeInsets.all(16),
             itemCount: logs.length,
             itemBuilder: (context, index) {
-              final log = logs[index];
-              return Card(
-                color: _darkCard,
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: _accentGold.withValues(alpha: 0.5))
-                ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(12),
-                  leading: CircleAvatar(
-                    backgroundColor: _accentGold,
-                    child: const Icon(Icons.book, color: Colors.white),
-                  ),
-                  title: Text(log.title, 
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontFamily: 'serif')),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4),
-                      Text(log.description, style: const TextStyle(color: Colors.white70, fontFamily: 'serif')),
-                      const SizedBox(height: 8),
-                      Text(log.date, style: TextStyle(color: Colors.white30, fontSize: 10)),
-                    ],
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit, color: Colors.blueAccent),
-                        onPressed: () => _showLogDialog(log: log, index: index),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.redAccent),
-                        onPressed: () => _controller.deleteLog(index),
-                      ),
-                    ],
-                  ),
-                ),
+              // Memanggil Widget Terpisah (File ke-2)
+              return LogItemWidget(
+                log: logs[index],
+                onEdit: () => _showLogDialog(log: logs[index], index: index),
+                onDelete: () => _showDeleteConfirmation(index),
               );
             },
           );

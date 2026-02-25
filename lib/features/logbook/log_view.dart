@@ -1,8 +1,9 @@
+// Nama : Qlio Amanda Febriany | Nim : 241511087 | Kelas : 2C
 import 'package:flutter/material.dart';
 import 'log_controller.dart';
 import 'models/log_model.dart';
 import '../../auth/login_view.dart';
-import 'widgets/log_item_widget.dart'; // File ke-2 kita
+import 'widgets/log_item_widget.dart';
 
 class LogView extends StatefulWidget {
   final String username;
@@ -14,20 +15,35 @@ class LogView extends StatefulWidget {
 
 class _LogViewState extends State<LogView> {
   late LogController _controller;
-  
-  // Controller Text tetap di sini karena Dialog ada di file ini
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
 
-  // Warna Vintage
-  final Color _bgCream = const Color(0xFFFDF5E6);
-  final Color _darkCard = const Color(0xFF3E2723);
-  final Color _accentGold = const Color(0xFFD4AF37);
+  // --- PALET WARNA BARU (PASTEL MUDA) ---
+  final Color _bgPastel = const Color(0xFFE1F5FE);     // Background Biru Muda
+  // REVISI: Menggunakan Hijau Tosca Pastel yang lebih muda & lembut (Soft Mint)
+  final Color _themeColor = const Color(0xFF4DB6AC);   
+  final Color _textNavy = const Color(0xFF37474F);     // Teks Gelap
 
   @override
   void initState() {
     super.initState();
     _controller = LogController(widget.username);
+    
+    // INFO SEKALI LEWAT: Memberi tahu cara hapus tanpa mengotori tampilan
+    // Muncul setelah 1 detik aplikasi dibuka
+    Future.delayed(const Duration(seconds: 1), () {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text("Info: Geser kartu ke kiri untuk menghapus"),
+            backgroundColor: _themeColor,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 3),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+      }
+    });
   }
 
   @override
@@ -37,7 +53,7 @@ class _LogViewState extends State<LogView> {
     super.dispose();
   }
 
-  // --- 1. DIALOG INPUT (TAMBAH/EDIT) ---
+  // --- 1. DIALOG INPUT ---
   void _showLogDialog({LogModel? log, int? index}) {
     bool isEdit = log != null;
     if (isEdit) {
@@ -51,41 +67,43 @@ class _LogViewState extends State<LogView> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: _bgCream,
-        title: Text(
-          isEdit ? "Edit Catatan" : "Catatan Baru",
-          style: TextStyle(color: _darkCard, fontFamily: 'serif', fontWeight: FontWeight.bold),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Icon(isEdit ? Icons.edit_note_rounded : Icons.note_add_rounded, color: _themeColor),
+            const SizedBox(width: 10),
+            Text(isEdit ? "Edit Catatan" : "Tulis Baru", style: TextStyle(color: _textNavy, fontWeight: FontWeight.bold)),
+          ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: _titleController,
-              decoration: const InputDecoration(labelText: "Judul"),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _descController,
-              decoration: const InputDecoration(labelText: "Isi Catatan"),
-              maxLines: 3,
-            ),
+            _buildDialogTextField(_titleController, "Judul..."),
+            const SizedBox(height: 12),
+            _buildDialogTextField(_descController, "Isi catatan...", maxLines: 3),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("Batal"),
+            child: Text("Batal", style: TextStyle(color: Colors.grey.shade600)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _darkCard, foregroundColor: _accentGold),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _themeColor,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              elevation: 0, // Flat agar lebih clean
+            ),
             onPressed: () {
               if (_titleController.text.isNotEmpty && _descController.text.isNotEmpty) {
                 if (isEdit) {
                   _controller.updateLog(index!, _titleController.text, _descController.text);
-                  _showSnackBar("Berhasil memperbarui data!");
+                  _showSnackBar("Berhasil diupdate!", isError: false);
                 } else {
                   _controller.addLog(_titleController.text, _descController.text);
-                  _showSnackBar("Catatan baru disimpan!");
+                  _showSnackBar("Tersimpan!", isError: false);
                 }
                 Navigator.pop(context);
               }
@@ -97,113 +115,128 @@ class _LogViewState extends State<LogView> {
     );
   }
 
-  // --- 2. DIALOG KONFIRMASI HAPUS ---
-  void _showDeleteConfirmation(int index) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: _bgCream,
-        title: Text(
-          "Hapus Catatan?",
-          style: TextStyle(color: _darkCard, fontFamily: 'serif', fontWeight: FontWeight.bold),
-        ),
-        content: const Text("Data yang dihapus tidak dapat dikembalikan.", style: TextStyle(fontFamily: 'serif')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Batal"),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
-            onPressed: () {
-              _controller.deleteLog(index);
-              Navigator.pop(context);
-              _showSnackBar("Catatan berhasil dihapus");
-            },
-            child: const Text("Hapus"),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- 3. DIALOG KONFIRMASI LOGOUT ---
+  // --- 2. LOGOUT ---
   void _showLogoutConfirmation() {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: _bgCream,
-        title: Text(
-          "Konfirmasi Logout",
-          style: TextStyle(color: _darkCard, fontFamily: 'serif', fontWeight: FontWeight.bold),
-        ),
-        content: const Text("Apakah Anda yakin ingin keluar aplikasi?", style: TextStyle(fontFamily: 'serif')),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("Keluar?", style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text("Sesi Anda akan berakhir."),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Batal"),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Batal", style: TextStyle(color: Colors.grey))),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _darkCard, foregroundColor: _accentGold),
+            style: ElevatedButton.styleFrom(backgroundColor: _themeColor, foregroundColor: Colors.white, elevation: 0),
             onPressed: () {
               Navigator.pop(context);
               Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginView()));
             },
-            child: const Text("Ya, Keluar"),
+            child: const Text("Keluar"),
           ),
         ],
       ),
     );
   }
 
-  // --- FUNGSI BANTUAN ---
-  void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  void _showSnackBar(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message, style: const TextStyle(fontWeight: FontWeight.bold)),
+      backgroundColor: isError ? Colors.red.shade400 : _themeColor,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ));
   }
 
-  // --- TAMPILAN UTAMA ---
+  Widget _buildDialogTextField(TextEditingController ctrl, String hint, {int maxLines = 1}) {
+    return TextField(
+      controller: ctrl, maxLines: maxLines,
+      decoration: InputDecoration(
+        hintText: hint, filled: true, fillColor: Colors.grey.shade50,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12), 
+          borderSide: BorderSide(color: _themeColor, width: 1.5)
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bgCream,
+      backgroundColor: _bgPastel, 
+      
+      // HEADER (APP BAR)
       appBar: AppBar(
-        title: Text("LogBook: ${widget.username}", 
-          style: TextStyle(color: _darkCard, fontWeight: FontWeight.bold, fontFamily: 'serif')),
-        backgroundColor: Colors.transparent,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text("LOGBOOK", 
+              style: TextStyle(fontSize: 14, letterSpacing: 2.0, color: Colors.white70, fontWeight: FontWeight.w500)),
+            Text(widget.username, 
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+          ],
+        ),
+        backgroundColor: _themeColor, // Hijau Pastel Muda
         elevation: 0,
-        centerTitle: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(25))),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.brown),
+            icon: const Icon(Icons.power_settings_new_rounded, color: Colors.white),
             onPressed: _showLogoutConfirmation,
           ),
+          const SizedBox(width: 8),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: _darkCard,
-        child: Icon(Icons.add, color: _accentGold),
+
+      // TOMBOL TAMBAH (+)
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: _themeColor, 
+        foregroundColor: Colors.white,
+        elevation: 2, // Bayangan lebih tipis (Pastel style)
         onPressed: () => _showLogDialog(),
+        icon: const Icon(Icons.edit_outlined), 
+        label: const Text("Tulis Baru", style: TextStyle(fontWeight: FontWeight.bold)),
       ),
+
+      // LIST CATATAN
       body: ValueListenableBuilder<List<LogModel>>(
         valueListenable: _controller.logsNotifier,
         builder: (context, logs, child) {
+          // KONDISI KOSONG (EMPTY STATE)
           if (logs.isEmpty) {
             return Center(
-              child: Text("Belum ada catatan.\nAyo tulis sesuatu!", 
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.brown.withValues(alpha: 0.5), fontFamily: 'serif')),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.library_books_rounded, size: 100, color: _themeColor.withValues(alpha: 0.3)),
+                    const SizedBox(height: 20),
+                    Text("Halaman Kosong", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _textNavy)),
+                    const SizedBox(height: 8),
+                    Text("Mulai tulis cerita harimu sekarang!", style: TextStyle(color: Colors.blueGrey.shade400)),
+                  ],
+                ),
+              ),
             );
           }
 
+          // KONDISI ADA DATA
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            // Padding bawah besar agar item terakhir tidak ketutup tombol
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 100), 
             itemCount: logs.length,
             itemBuilder: (context, index) {
-              // Memanggil Widget Terpisah (File ke-2)
+              // Tidak ada lagi teks tips di sini (Clean)
               return LogItemWidget(
                 log: logs[index],
                 onEdit: () => _showLogDialog(log: logs[index], index: index),
-                onDelete: () => _showDeleteConfirmation(index),
+                onDelete: () {
+                  _controller.deleteLog(index);
+                  _showSnackBar("Catatan dihapus.", isError: true);
+                },
               );
             },
           );

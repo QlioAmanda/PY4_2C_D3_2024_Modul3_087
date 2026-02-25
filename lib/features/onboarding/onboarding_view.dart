@@ -1,6 +1,5 @@
 // Nama : Qlio Amanda Febriany | Nim : 241511087 | Kelas : 2C
 import 'package:flutter/material.dart';
-import 'dart:ui'; // PENTING: Untuk efek Blur/Kaca (Glassmorphism)
 import '../../auth/login_view.dart';
 
 class OnboardingView extends StatefulWidget {
@@ -9,128 +8,213 @@ class OnboardingView extends StatefulWidget {
   State<OnboardingView> createState() => _OnboardingViewState();
 }
 
-class _OnboardingViewState extends State<OnboardingView> {
+class _OnboardingViewState extends State<OnboardingView> with SingleTickerProviderStateMixin {
   final PageController _pageC = PageController();
+  late AnimationController _animC;
+  late Animation<double> _animFloat;
   int _curPage = 0;
 
-  final List<Map<String, String>> _data = [
+  // --- DATA KONTEN ---
+  final List<Map<String, dynamic>> _data = [
     {
-      "img": "assets/images/vintage_book.jpg",
-      "title": "Mulai Lembaran Baru",
-      "desc": "Selamat datang. Awali hari cerahmu dengan mencatat aktivitas secara terstruktur."
+      "img": "assets/images/icon_work.png",
+      "title": "Master Your Workflow",
+      "desc": "Ubah tumpukan tugas menjadi pencapaian. Kelola deadline dengan presisi untuk karir yang cemerlang.",
+      "color": const Color(0xFFE3F2FD), // Biru Pastel
+      "accent": const Color(0xFF1565C0), // Biru Tua (Lebih Kontras)
     },
     {
-      "img": "assets/images/vintage_clock.jpg",
-      "title": "Pantau Waktumu",
-      "desc": "Lihat perputaran rutinitas layaknya jarum jam. Jangan ada yang terlewat!"
+      "img": "assets/images/icon_personal.png",
+      "title": "Ruang Cerita Pribadi",
+      "desc": "Setiap ide dan perasaan berhak didengar. Simpan kenangan manismu dalam jurnal yang aman.",
+      "color": const Color(0xFFF3E5F5), // Ungu Pastel
+      "accent": const Color(0xFF7B1FA2), // Ungu Tua
     },
     {
-      "img": "assets/images/vintage_camera.jpg",
-      "title": "Abadikan Momen!",
-      "desc": "Jadikan hari-harimu lebih produktif. Ayo buka LogBook dan mulai mencatat!"
+      "img": "assets/images/icon_urgent.png",
+      "title": "Fokus Tanpa Batas",
+      "desc": "Jangan biarkan hal penting terlewat. Prioritaskan target utamamu dan selesaikan tantangan hari ini!",
+      "color": const Color(0xFFFFF3E0), // Orange Pastel
+      "accent": const Color(0xFFE64A19), // Orange Tua
     }
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _animC = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat(reverse: true);
+    _animFloat = Tween<double>(begin: 0, end: 15).animate(
+      CurvedAnimation(parent: _animC, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pageC.dispose();
+    _animC.dispose();
+    super.dispose();
+  }
+
+  void _skip() => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginView()));
+
+  @override
   Widget build(BuildContext context) {
+    final activeColor = _data[_curPage]["color"] as Color;
+    final activeAccent = _data[_curPage]["accent"] as Color;
+
     return Scaffold(
-      body: Stack(
-        children: [
-          PageView.builder(
-            controller: _pageC,
-            onPageChanged: (v) => setState(() => _curPage = v),
-            itemCount: _data.length,
-            itemBuilder: (_, i) => _buildPage(_data[i]),
+      body: AnimatedContainer(
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+        color: activeColor,
+        child: SafeArea(
+          child: Column(
+            children: [
+              // --- HEADER: JUDUL APLIKASI & SKIP ---
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // JUDUL "LOGBOOK"
+                    Text(
+                      "LOGBOOK",
+                      style: TextStyle(
+                        fontFamily: 'serif', // Font Serif agar terlihat elegan/klasik
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900, // Sangat tebal
+                        letterSpacing: 4.0, // Jarak antar huruf lebar (Kesan Mewah)
+                        color: activeAccent, // Warna mengikuti tema
+                      ),
+                    ),
+                    
+                    // TOMBOL LEWATI
+                    TextButton(
+                      onPressed: _skip,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        backgroundColor: Colors.white.withValues(alpha: 0.5), // Background transparan
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      ),
+                      child: Text(
+                        "Lewati",
+                        style: TextStyle(color: activeAccent, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // --- KONTEN TENGAH ---
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageC,
+                  onPageChanged: (v) => setState(() => _curPage = v),
+                  itemCount: _data.length,
+                  itemBuilder: (_, i) => _buildContent(_data[i]),
+                ),
+              ),
+
+              // --- NAVIGASI BAWAH ---
+              _buildBottomNav(activeAccent),
+            ],
           ),
-          Positioned(bottom: 30, left: 30, right: 30, child: _buildBottom()),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(Map<String, dynamic> item) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: _animFloat,
+            builder: (_, child) => Transform.translate(
+              offset: Offset(0, -_animFloat.value),
+              child: child,
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.6),
+                boxShadow: [
+                  BoxShadow(
+                    color: (item["accent"] as Color).withValues(alpha: 0.2),
+                    blurRadius: 40, offset: const Offset(0, 20),
+                  ),
+                ],
+              ),
+              child: Image.asset(item["img"]!, width: 160, height: 160, fit: BoxFit.contain),
+            ),
+          ),
+          const SizedBox(height: 50),
+          Text(
+            item["title"],
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 28, fontWeight: FontWeight.w900,
+              color: Colors.black87, fontFamily: 'Roboto', letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            item["desc"],
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, color: Colors.black54, height: 1.6),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildPage(Map<String, String> item) {
-    return Container(
-      decoration: BoxDecoration(
-        image: DecorationImage(image: AssetImage(item["img"]!), fit: BoxFit.cover),
-      ),
-      child: Container(
-        padding: const EdgeInsets.only(bottom: 110, left: 24, right: 24),
-        alignment: Alignment.bottomCenter,
-        // EFEK KACA BURAM VINTAGE (Glassmorphism)
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8), // Kekuatan blur kaca
-            child: Container(
-              padding: const EdgeInsets.all(24),
+  Widget _buildBottomNav(Color accentColor) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(30, 0, 30, 40),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: List.generate(_data.length, (i) => AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              margin: const EdgeInsets.only(right: 8),
+              height: 8,
+              width: _curPage == i ? 32 : 8,
               decoration: BoxDecoration(
-                color: const Color(0xFF3E2723).withValues(alpha: 0.65), // Coklat gelap transparan
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.4), width: 1.5), // Garis tepi emas pudar
+                color: _curPage == i ? accentColor : Colors.black12,
+                borderRadius: BorderRadius.circular(4),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(item["title"]!, textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 26, fontWeight: FontWeight.bold, color: Color(0xFFFDF5E6), 
-                      fontFamily: 'serif', letterSpacing: 1.2
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // Garis pemisah keemasan yang elegan
-                  Divider(color: const Color(0xFFD4AF37).withValues(alpha: 0.5), thickness: 1, indent: 40, endIndent: 40),
-                  const SizedBox(height: 12),
-                  Text(item["desc"]!, textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15, color: Colors.white70, height: 1.6, 
-                      fontFamily: 'serif', fontStyle: FontStyle.italic // Tulisan miring klasik
-                    ),
-                  ),
-                ],
-              ),
+            )),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (_curPage == _data.length - 1) {
+                _skip();
+              } else {
+                _pageC.nextPage(duration: const Duration(milliseconds: 600), curve: Curves.easeOutQuart);
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: accentColor,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              elevation: 8,
+              shadowColor: accentColor.withValues(alpha: 0.4),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            ),
+            child: Row(
+              children: [
+                Text(_curPage == 2 ? "Siap Mulai" : "Lanjut", style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(width: 8),
+                Icon(_curPage == 2 ? Icons.rocket_launch_rounded : Icons.arrow_forward_rounded, size: 20),
+              ],
             ),
           ),
-        ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildBottom() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          children: List.generate(_data.length, (i) => AnimatedContainer(
-            duration: const Duration(milliseconds: 300), 
-            margin: const EdgeInsets.only(right: 6),
-            height: 10, width: _curPage == i ? 25 : 10,
-            decoration: BoxDecoration(
-              color: _curPage == i ? const Color(0xFFFDF5E6) : Colors.white54,
-              borderRadius: BorderRadius.circular(5),
-            ),
-          )),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            if (_curPage == _data.length - 1) {
-              Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (_) => const LoginView())
-              );
-            } else {
-              _pageC.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeIn);
-            }
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFFDF5E6), // Cream
-            foregroundColor: const Color(0xFF6D4C41), // Brown Text
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            elevation: 5,
-          ),
-          child: Text(_curPage == _data.length - 1 ? "Mulai" : "Lanjut", 
-            style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: 'serif')),
-        ),
-      ],
     );
   }
 }

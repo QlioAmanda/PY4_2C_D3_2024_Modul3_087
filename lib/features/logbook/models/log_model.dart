@@ -9,7 +9,7 @@ class LogModel {
     required this.description,
   });
 
-  // Untuk Tugas HOTS: Konversi Map (JSON) ke Object
+  // Konversi Map (JSON) ke Object
   factory LogModel.fromMap(Map<String, dynamic> map) {
     return LogModel(
       title: map['title'],

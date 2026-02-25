@@ -18,24 +18,24 @@ class _OnboardingViewState extends State<OnboardingView> with SingleTickerProvid
   final List<Map<String, dynamic>> _data = [
     {
       "img": "assets/images/icon_work.png",
-      "title": "Master Your Workflow",
+      "title": "Kelola Pekerjaan dengan Efektif",
       "desc": "Ubah tumpukan tugas menjadi pencapaian. Kelola deadline dengan presisi untuk karir yang cemerlang.",
-      "color": const Color(0xFFE3F2FD), // Biru Pastel
-      "accent": const Color(0xFF1565C0), // Biru Tua (Lebih Kontras)
+      "color": const Color(0xFFE3F2FD), 
+      "accent": const Color(0xFF1565C0), 
     },
     {
       "img": "assets/images/icon_personal.png",
       "title": "Ruang Cerita Pribadi",
       "desc": "Setiap ide dan perasaan berhak didengar. Simpan kenangan manismu dalam jurnal yang aman.",
-      "color": const Color(0xFFF3E5F5), // Ungu Pastel
-      "accent": const Color(0xFF7B1FA2), // Ungu Tua
+      "color": const Color(0xFFF3E5F5), 
+      "accent": const Color(0xFF7B1FA2), 
     },
     {
       "img": "assets/images/icon_urgent.png",
       "title": "Fokus Tanpa Batas",
       "desc": "Jangan biarkan hal penting terlewat. Prioritaskan target utamamu dan selesaikan tantangan hari ini!",
-      "color": const Color(0xFFFFF3E0), // Orange Pastel
-      "accent": const Color(0xFFE64A19), // Orange Tua
+      "color": const Color(0xFFFFF3E0), 
+      "accent": const Color(0xFFE64A19), 
     }
   ];
 
